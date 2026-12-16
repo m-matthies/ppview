@@ -335,9 +335,15 @@
 }
 
 .field select:hover,
-.field input:hover {
+.field input:hover:not(:disabled) {
     background: var(--surface-hover);
     border-color: var(--line-strong);
+}
+
+/* e.g. the radius of a raspberry scene, which the topology fixes */
+.field input:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 .field select option {

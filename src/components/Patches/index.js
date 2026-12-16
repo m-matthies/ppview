@@ -16,14 +16,21 @@ import useClusterVisuals from '../../rendering/useClusterVisuals';
  */
 function Patches({ particles, globalIndices, patchPositions, patchIDs, boxSize, colorScheme = null }) {
   const particleRadius = useParticleStore(state => state.particleRadius);
+  // Raspberry patches sit at the attachment point their iP line gives, facing
+  // its a1, rather than on a sphere of particleRadius.
+  const atPosition = useParticleStore(state => state.topData?.format === 'raspberry');
+  const patchReach = useParticleStore(state => state.topData?.patchReach ?? null);
   const coneSegments = useUIStore(state => state.sphereSegments);
   const appearanceOf = useClusterVisuals();
 
   // Patch cone dimensions — scaled proportionally to particle radius so patches
   // stay visually consistent across formats with different particle sizes.
   // default particleRadius=0.5 gives the original coneRadius=0.2, coneHeight=0.4.
-  const coneRadius = particleRadius * 0.4;
-  const coneHeight = particleRadius * 0.8;
+  // A hybrid-lock raspberry run instead draws each patch half the bound tooth
+  // span long, so a locked pair's patches meet across the gap (see
+  // hybridPatchReach); same 1:2 radius to height.
+  const coneHeight = (atPosition && patchReach) ? patchReach : particleRadius * 0.8;
+  const coneRadius = coneHeight / 2;
 
   const geometry = useMemo(() => {
     const cone = new THREE.ConeGeometry(coneRadius, coneHeight, coneSegments);
@@ -86,7 +93,8 @@ function Patches({ particles, globalIndices, patchPositions, patchIDs, boxSize, 
 
     // Shared with Bonds, which starts a bond cylinder at this exact point —
     // the two must not drift, or bonds stop appearing to leave their patches.
-    if (!patchTip(scratch, particle, patchOffset, boxSize, particleRadius * clusterScale)) {
+    if (!patchTip(scratch, particle, patchOffset, boxSize, particleRadius * clusterScale,
+                  atPosition ? clusterScale : null)) {
       return false;   // degenerate patch vector: no direction to face
     }
 
@@ -99,7 +107,7 @@ function Patches({ particles, globalIndices, patchPositions, patchIDs, boxSize, 
     setColor(entry?.color ?? patchColors[j]);
     return true;
   }, [particles, patchPositions, patchIDs, patchesPerParticle, appearance, patchColors,
-      boxSize, particleRadius, scratch]);
+      boxSize, particleRadius, atPosition, scratch]);
 
   if (!hasValidPatchData) return null;
 

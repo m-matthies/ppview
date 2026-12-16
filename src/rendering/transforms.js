@@ -248,15 +248,38 @@ export function patchScratch() {
  * attached to; it does mean a patch stated as a position is drawn nearer the
  * centre than the simulation puts it.
  *
+ * **Except where the format states a position.** A raspberry `iP` line gives
+ * the patch's attachment point in the particle frame and, separately, the
+ * direction it faces (`a1`) — on a cube face that is the face normal, not the
+ * line from the centre. Pass `positionScale` (the particle's display scale)
+ * and the tip is put at that point, scaled, facing `a1`; normalising it
+ * instead put cube-edge patches inside the body.
+ *
  * Writes `scratch.tip` and `scratch.direction` (outward, unit). Returns false
  * for a degenerate vector, which has no direction to face.
  */
-export function patchTip(scratch, particle, patchOffset, boxSize, radius) {
+export function patchTip(scratch, particle, patchOffset, boxSize, radius, positionScale = null) {
   const length = Math.hypot(patchOffset.x, patchOffset.y, patchOffset.z);
-  if (length < 1e-9) return false;
+  const facing = patchOffset.a1;
+  const facingLength = facing ? Math.hypot(facing.x, facing.y, facing.z) : 0;
+  const atPosition = positionScale !== null;
+  if (length < 1e-9 && !(atPosition && facingLength > 1e-9)) return false;
 
   centreOnBox(scratch.centre, particle, boxSize);
   const rotation = rotationMatrixOf(particle, scratch.rot);
+
+  if (atPosition) {
+    scratch.tip.set(patchOffset.x, patchOffset.y, patchOffset.z).multiplyScalar(positionScale);
+    if (rotation) scratch.tip.applyMatrix3(rotation);
+    scratch.tip.add(scratch.centre);
+    if (facingLength > 1e-9) {
+      scratch.direction.set(facing.x, facing.y, facing.z).divideScalar(facingLength);
+    } else {
+      scratch.direction.set(patchOffset.x, patchOffset.y, patchOffset.z).divideScalar(length);
+    }
+    if (rotation) scratch.direction.applyMatrix3(rotation);
+    return true;
+  }
 
   scratch.direction.set(patchOffset.x, patchOffset.y, patchOffset.z).divideScalar(length);
   if (rotation) scratch.direction.applyMatrix3(rotation);
@@ -269,18 +292,22 @@ export function patchTip(scratch, particle, patchOffset, boxSize, radius) {
  * The patch offset a bond's patch id names, or null.
  *
  * `patchPositions[j]` pairs with `patches[j]` — that pairing is what `Patches`
- * draws by — but the two formats number patches differently. Lorenzo assigns
- * sequential ids per type, so an id *is* its slot; raspberry's `iC` line names
- * global `iP` ids (`iC 2 512 8,9` gives patches `[8, 9]` against two positions),
- * so using the id as an index reads off the end and the bond silently falls
- * back to the particle centre. Looking the id up in `patches` is right for
- * both.
+ * draws by. By default the id is looked up in `patches`: Lorenzo assigns
+ * sequential ids per type, so there an id *is* its slot either way.
+ *
+ * Pass `bySlot` for raspberry. Its `iC` line names global `iP` ids
+ * (`iC 2 512 8,9` gives patches `[8, 9]`), but `RaspberryPatchyBonds` writes
+ * the patch's *slot* on its particle (oxDNA's per-particle bond table is
+ * indexed by position in that list): `((0 4), (1, 0))` is the fifth patch of
+ * particle 0 and the first of particle 1. Looked up as a global id, a slot
+ * misses (or, for a type listing iP 0.., hits by coincidence) and the bond
+ * falls back to the particle centre.
  */
-export function patchOffsetFor(particleType, patchId) {
+export function patchOffsetFor(particleType, patchId, { bySlot = false } = {}) {
   if (patchId < 0) return null;
   const offsets = particleType?.patchPositions;
   if (!offsets?.length) return null;
   const ids = particleType.patches;
-  const slot = Array.isArray(ids) ? ids.indexOf(patchId) : patchId;
+  const slot = (!bySlot && Array.isArray(ids)) ? ids.indexOf(patchId) : patchId;
   return slot >= 0 ? (offsets[slot] ?? null) : null;
 }

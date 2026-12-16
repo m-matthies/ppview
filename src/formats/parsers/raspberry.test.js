@@ -32,6 +32,21 @@ test('each particle type uses only the repulsion sites listed on its iC line', (
   expect(particleTypes[2].repulsionSiteData.every(s => s.radius === 0.25)).toBe(true);
 });
 
+test('the parsed topology names its format', () => {
+  expect(parseRaspberryTopology(TOP).format).toBe('raspberry');
+});
+
+test('a hybrid run draws patches half the bound tooth span long', () => {
+  // dimer_hybrid's HYB_d_in / HYB_d_out
+  const { patchReach } = parseRaspberryTopology(TOP, { toothSpan: [0.111728971963, 0.164018691589] });
+  expect(patchReach).toBeCloseTo((0.111728971963 + 0.164018691589) / 4);
+});
+
+test('no tooth span (no input, or a classic run) leaves the patch size to the default', () => {
+  expect(parseRaspberryTopology(TOP).patchReach).toBeNull();
+  expect(parseRaspberryTopology(TOP, { toothSpan: [undefined, undefined] }).patchReach).toBeNull();
+});
+
 test('missing repulsion field falls back to all iR sites', () => {
   const { particleTypes } = parseRaspberryTopology(`4 1
 iR 0,0,0 0.5

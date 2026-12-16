@@ -18,8 +18,8 @@ import { parseRaspberryBonds } from './raspberryBonds';
 const PL_MARK = /^\d[\s\S]*\d+\s*->\s*\(/;
 /** The Configuration-style block header. */
 const PATCHY_MARK = /^#\s*step\s+\d+\s+N\s+\d+/;
-/** `((i p), (j, p))`, tolerant of either separator. */
-const RASPBERRY_MARK = /\(\s*\(\s*\d+\s*[,\s]\s*\d+\s*\)\s*,\s*\(\s*\d+\s*[,\s]\s*\d+\s*\)\s*\)/;
+/** `((i p), (j, p))` or, in hybrid lock mode, `((i p), (j, p), h)`; tolerant of either separator. */
+const RASPBERRY_MARK = /\(\s*\(\s*\d+\s*[,\s]\s*\d+\s*\)\s*,\s*\(\s*\d+\s*[,\s]\s*\d+\s*\)(?:\s*,\s*[-+\d.eE]+)?\s*\)/;
 
 /**
  * How the streaming scanner finds one timestep, and what a blank line means.

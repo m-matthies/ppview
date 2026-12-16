@@ -40,3 +40,19 @@ describe('ControlBar colour scheme', () => {
     expect(screen.queryByTitle('Particle color scheme')).toBeNull();
   });
 });
+
+describe('ControlBar radius', () => {
+  const radiusInput = () => screen.getByRole('spinbutton');
+
+  it('can be edited for formats sized by the radius', () => {
+    useParticleStore.setState({ topData: { format: 'lorenzo' } });
+    render(<ControlBar {...props} />);
+    expect(radiusInput()).toBeEnabled();
+  });
+
+  it('is disabled for raspberry, whose topology sizes every bead', () => {
+    useParticleStore.setState({ topData: { format: 'raspberry' } });
+    render(<ControlBar {...props} />);
+    expect(radiusInput()).toBeDisabled();
+  });
+});

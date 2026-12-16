@@ -143,6 +143,42 @@ describe('patchTip — where a patch sits, for whoever is drawing it', () => {
     expect(scratch.direction.z).toBeCloseTo(1);
     expect(scratch.direction.length()).toBeCloseTo(1);
   });
+
+  describe('with positionScale: a raspberry patch, placed where its iP line puts it', () => {
+    // A cube-edge tooth on the -z face: attachment point (0, 0.5, -0.5), facing
+    // the face normal.
+    const edgePatch = { x: 0, y: 0.5, z: -0.5, a1: { x: 0, y: 0, z: -1 } };
+
+    test('the tip is the attachment point itself, not a radius out', () => {
+      const scratch = patchScratch();
+      expect(patchTip(scratch, plain(15, 15, 15), edgePatch, BOX, 0.5, 1)).toBe(true);
+      expect(scratch.tip.toArray()).toEqual([0, 0.5, -0.5]);
+    });
+
+    test('faces a1, not the line from the centre', () => {
+      const scratch = patchScratch();
+      patchTip(scratch, plain(15, 15, 15), edgePatch, BOX, 0.5, 1);
+      expect(scratch.direction.toArray()).toEqual([0, 0, -1]);
+    });
+
+    test('scales with the particle and follows its orientation', () => {
+      const scratch = patchScratch();
+      // a1 = +Y, a3 = +Z: local x -> +Y, local y -> -X, local z -> +Z
+      const turned = { x: 15, y: 15, z: 15, a1: { x: 0, y: 1, z: 0 }, a3: { x: 0, y: 0, z: 1 } };
+      patchTip(scratch, turned, edgePatch, BOX, 0.5, 2);
+      expect(scratch.tip.x).toBeCloseTo(-1);
+      expect(scratch.tip.y).toBeCloseTo(0);
+      expect(scratch.tip.z).toBeCloseTo(-1);
+      expect(scratch.direction.z).toBeCloseTo(-1);
+    });
+
+    test('a patch at the centre still has a direction from a1', () => {
+      const scratch = patchScratch();
+      const central = { x: 0, y: 0, z: 0, a1: { x: 1, y: 0, z: 0 } };
+      expect(patchTip(scratch, plain(15, 15, 15), central, BOX, 0.5, 1)).toBe(true);
+      expect(scratch.direction.x).toBeCloseTo(1);
+    });
+  });
 });
 
 describe('patchOffsetFor — which entry a bond\'s patch id names', () => {
@@ -154,13 +190,20 @@ describe('patchOffsetFor — which entry a bond\'s patch id names', () => {
     expect(patchOffsetFor(type, 2)).toBe(offsets[2]);
   });
 
-  test('raspberry carries the global iP id, which is not the slot', () => {
+  test('looked up by id, a global iP id finds its slot', () => {
     // `iC 2 512 8,9` gives patches [8, 9] against patchPositions [0, 1].
     const type = { patchPositions: offsets.slice(0, 2), patches: [8, 9] };
     expect(patchOffsetFor(type, 9)).toBe(offsets[1]);
-    // Used as an index, 9 would run off the end and the bond would fall back to
-    // the particle centre with nothing said about it.
     expect(patchOffsetFor(type, 8)).toBe(offsets[0]);
+  });
+
+  test('RaspberryPatchyBonds names the slot on the particle, not the iP id', () => {
+    // dimer_hybrid: particle 1 is `iC 1 1 24,25,26,27`, and its bonds read
+    // `((0 4), (1, 0), 1)`: slot 0, i.e. iP 24.
+    const type = { patchPositions: offsets.slice(0, 2), patches: [24, 25] };
+    expect(patchOffsetFor(type, 0, { bySlot: true })).toBe(offsets[0]);
+    expect(patchOffsetFor(type, 1, { bySlot: true })).toBe(offsets[1]);
+    expect(patchOffsetFor(type, 2, { bySlot: true })).toBeNull();
   });
 
   test('an id that names nothing yields nothing, rather than a wrong patch', () => {

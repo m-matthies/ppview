@@ -28,6 +28,8 @@ function Bonds() {
   const bonds = useParticleStore(state => state.bonds);
   const boxSize = useParticleStore(state => state.currentBoxSize);
   const particleRadius = useParticleStore(state => state.particleRadius);
+  // Must place patches exactly as Patches does (see patchTip).
+  const atPosition = useParticleStore(state => state.topData?.format === 'raspberry');
   const sphereSegments = useUIStore(state => state.sphereSegments);
   const showBonds = useUIStore(state => state.showBonds);
   const centreToCentre = useUIStore(state => state.bondsCentreToCentre);
@@ -71,13 +73,15 @@ function Bonds() {
    * apart while their particles are 1.077 apart. `PLClusterTopology` states no
    * patch ids, so those fall back to the centres.
    */
-  const endpoint = useMemo(() => (out, particle, patch, radius) => {
+  const endpoint = useMemo(() => (out, particle, patch, radius, scale) => {
     if (!centreToCentre) {
-      const offset = patchOffsetFor(particle.particleType, patch);
-      if (offset && patchTip(out, particle, offset, boxSize, radius)) return out.tip;
+      const offset = patchOffsetFor(particle.particleType, patch, { bySlot: atPosition });
+      if (offset && patchTip(out, particle, offset, boxSize, radius, atPosition ? scale : null)) {
+        return out.tip;
+      }
     }
     return centreOnBox(out.centre, particle, boxSize);
-  }, [boxSize, centreToCentre]);
+  }, [boxSize, centreToCentre, atPosition]);
 
   // A bond follows the cluster state of the particles it joins, and is drawn
   // only while both are: a bond left hanging after its particles were hidden is
@@ -106,8 +110,10 @@ function Bonds() {
     const thickness = bondRadius * Math.min(a.scaleFactor, b.scaleFactor);
     // Each end uses its own particle's scale, so the bond still meets the cone
     // when one of the two is highlighted and the other is not.
-    const from = endpoint(endA, positions[p1], bonds.patchA[bond], particleRadius * a.scaleFactor);
-    const to = endpoint(endB, positions[p2], bonds.patchB[bond], particleRadius * b.scaleFactor);
+    const from = endpoint(endA, positions[p1], bonds.patchA[bond], particleRadius * a.scaleFactor,
+                          a.scaleFactor);
+    const to = endpoint(endB, positions[p2], bonds.patchB[bond], particleRadius * b.scaleFactor,
+                        b.scaleFactor);
     // Returns false for a degenerate bond, and for the second half of one that
     // does not cross a wall.
     return cylinderBetweenImages(dummy, scratch, from, to, boxSize, thickness, image);

@@ -19,6 +19,11 @@ describe('detectObservable', () => {
     expect(detectObservable(lines(RASPBERRY))).toBe('raspberry_patchy_bonds');
   });
 
+  test('recognises hybrid-lock RaspberryPatchyBonds, which adds h to each tuple', () => {
+    expect(detectObservable(lines('((0 4), (1, 0), 1) ((0 7), (1, 3), 0.888889)')))
+      .toBe('raspberry_patchy_bonds');
+  });
+
   test('does not claim an oxDNA trajectory', () => {
     expect(detectObservable(lines('t = 0\nb = 20 20 20\nE = 0 0 0\n1 2 3 1 0 0 0 0 1 0 0 0 0 0 0'))).toBeNull();
   });

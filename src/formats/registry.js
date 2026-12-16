@@ -33,7 +33,7 @@ export const FORMATS = [
   {
     id: 'raspberry',
     label: 'Raspberry',
-    parse: (content) => parseRaspberryTopology(content),
+    parse: (content, { options }) => parseRaspberryTopology(content, options),
     // Recognised by its own renderer only through the default below; raspberry
     // particles are drawn by the patchy renderer, as beads.
     matches: () => false,

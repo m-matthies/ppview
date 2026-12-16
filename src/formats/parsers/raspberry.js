@@ -1,4 +1,24 @@
-export const parseRaspberryTopology = (content) => {
+/**
+ * How far a raspberry patch is drawn out from its attachment point: half the
+ * bound tooth's span.
+ *
+ * In the hybrid lock model a tooth holds its two attachment points
+ * `HYB_d_in`..`HYB_d_out` apart (the flat bottom of its distance wall), so
+ * drawing each patch a quarter of `d_in + d_out` long makes the patches of a
+ * locked pair meet in the middle of the gap. The topology itself carries no
+ * length for a patch (its `iH` lines are energies), so this comes from the
+ * input file; null when the input is absent or the run is not hybrid.
+ */
+export function hybridPatchReach(toothSpan) {
+  const [dIn, dOut] = toothSpan ?? [];
+  if (!(Number.isFinite(dIn) && Number.isFinite(dOut) && dIn >= 0 && dOut > 0)) return null;
+  return (dIn + dOut) / 4;
+}
+
+/**
+ * @param options.toothSpan  [HYB_d_in, HYB_d_out] from the run's input file
+ */
+export const parseRaspberryTopology = (content, options = {}) => {
   // Filter out empty lines and comments, keep header + iP/iR/iC lines
   const lines = content.split('\n')
     .map(l => l.trim())
@@ -88,7 +108,15 @@ export const parseRaspberryTopology = (content) => {
   console.log(`Raspberry topology: ${totalParticles} particles, ${typeCount} types, ` +
     `${patchDefs.size} patch defs, ${repulsionSites.length} repulsion sites`);
 
-  return { totalParticles, typeCount, particleTypes };
+  // Named so the UI can tell a raspberry scene apart: its sizes are fixed by
+  // the topology, so controls that rescale particles don't apply.
+  return {
+    format: 'raspberry',
+    totalParticles,
+    typeCount,
+    particleTypes,
+    patchReach: hybridPatchReach(options.toothSpan),
+  };
 };
 
 // Function to parse SRS Springs topology format (Bullview .psp)

@@ -209,6 +209,9 @@ fixtures came from the earlier Rust engine, which wrote the same format. Lengths
 - Scale factor: **always** `particleRadius / patchVectorLength` — normalises the patch direction vector to exactly `particleRadius` length, placing the tip on the sphere surface. Works for all formats: unit vectors (Lorenzo, ~1.0), sub-unit Flavio positions (~0.47), and larger absolute-position values. Degenerate vectors (< 1e-9) are skipped.
 - `particleRadius` is in dependency arrays of both `useEffect` and `useMemo`
 - Patches render as a single `InstancedMesh`
+- **Raspberry is the exception** (`topData.format === 'raspberry'`): an `iP` line states the patch's attachment point and its facing (`a1`, the face normal on a cube), so `patchTip(..., positionScale)` puts the cone tip at that point and aims it along `a1`, unnormalised. The cone is `topData.patchReach` long, half the bound tooth span `(HYB_d_in + HYB_d_out) / 4` from the input file, so a locked pair's cones meet across the gap. Without those keys (no input, classic lock model) it falls back to the default size. The `iH` profiles carry energies only, no lengths.
+- Raspberry bond ends: `RaspberryPatchyBonds` numbers a patch by its **slot** on the particle, not its `iP` id, so `Bonds` calls `patchOffsetFor(..., { bySlot: true })` for raspberry. In hybrid mode each tuple has a third field, the lock's h (`((i p), (j, p), h)`); detection and parsing accept it and drop it.
+- The radius control is disabled for raspberry: bead positions and radii come from the topology.
 
 ### Springs Rendering (`Springs.js`)
 - Unit `CylinderGeometry(1,1,1,8)` scaled per instance: `scale = (springRadius, distance, springRadius)` where `springRadius = particleRadius * 0.15`

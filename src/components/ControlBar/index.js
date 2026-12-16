@@ -88,6 +88,10 @@ function ControlBar(props) {
   // Shown only for an mrdna run, like the bonds toggle: a control for a panel
   // that cannot appear is decoration.
   const isMrdna = useParticleStore(state => state.topData?.format === 'mrdna');
+  // A raspberry topology gives every bead its position and radius, so the
+  // particle size is already set by the file and a radius control would only
+  // distort it.
+  const isRaspberry = useParticleStore(state => state.topData?.format === 'raspberry');
   const showMrdnaPanel = useUIStore(state => state.showMrdnaPanel);
   const setShowMrdnaPanel = useUIStore(state => state.setShowMrdnaPanel);
   const clusterCount = useClusteringStore(state => state.clusterCount);
@@ -326,12 +330,18 @@ function ControlBar(props) {
                 </select>
               </label>
 
-              <label className="field" title="Particle radius in simulation units. Scales beads, patches, springs and nucleotides with it.">
+              <label
+                className="field"
+                title={isRaspberry
+                  ? 'Set by the raspberry topology: each bead has its own position and radius'
+                  : 'Particle radius in simulation units. Scales beads, patches, springs and nucleotides with it.'}
+              >
                 <span className="field-label"><RulerIcon size={13} /> Radius</span>
                 <input
                   className="num"
                   type="number"
                   min="0.05" max="5" step="0.05"
+                  disabled={isRaspberry}
                   value={particleRadius}
                   onChange={(e) => handleRadiusChange(parseFloat(e.target.value))}
                 />

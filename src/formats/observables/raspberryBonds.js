@@ -9,6 +9,13 @@ import { dedupeBonds, connectedComponents, makeFrame } from './bondFrames';
  *
  *     ((i patch_i), (j patch_j)) ((k patch_k), (l patch_l)) ...
  *
+ * or, in the hybrid lock mode, with each lock's h as a third field:
+ *
+ *     ((i patch_i), (j, patch_j), h) ...
+ *
+ * The patch numbers are slots in each particle's own patch list, not `iP` ids
+ * (see `patchOffsetFor`).
+ *
  * The C++ deduplicates through a `std::set`, so each bond appears once even
  * though it is discovered from both particles — which means, unlike the other
  * two formats, one tuple states *both* patch ids. There is no torsion data
@@ -32,7 +39,10 @@ import { dedupeBonds, connectedComponents, makeFrame } from './bondFrames';
  * a stray newline is by far the likelier of the two.
  */
 
-const BOND = /\(\s*\(\s*(\d+)\s*[,\s]\s*(\d+)\s*\)\s*,\s*\(\s*(\d+)\s*[,\s]\s*(\d+)\s*\)\s*\)/g;
+// The optional third field is the lock's hybridization level h, which the
+// hybrid lock mode adds: `((i p), (j, p), h)`. Accepted and not kept: a lock
+// at any h is a bond.
+const BOND = /\(\s*\(\s*(\d+)\s*[,\s]\s*(\d+)\s*\)\s*,\s*\(\s*(\d+)\s*[,\s]\s*(\d+)\s*\)(?:\s*,\s*[-+\d.eE]+)?\s*\)/g;
 
 function parseLine(line) {
   const halfBonds = [];

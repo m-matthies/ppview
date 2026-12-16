@@ -106,7 +106,12 @@ async function loadTopology(categorized, files, inputParams, signal, scene, stat
     content,
     createFileMap(files),
     chosen.format,
-    { particleFile: inputParams.particle_file, patchFile: inputParams.patchy_file },
+    {
+      particleFile: inputParams.particle_file,
+      patchFile: inputParams.patchy_file,
+      // raspberry hybrid locks: the bound tooth span sets the patch size
+      toothSpan: [inputParams.HYB_d_in, inputParams.HYB_d_out],
+    },
   ));
 
   scene.setTopData(data);

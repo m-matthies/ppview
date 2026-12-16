@@ -24,6 +24,18 @@ test('the separator inside a pair may be a space or a comma', () => {
   expect(Array.from(commas.patchA)).toEqual(Array.from(spaces.patchA));
 });
 
+test('hybrid lock mode adds h as a third field, and the bond still parses', () => {
+  // dimer_hybrid bonds.dat, first line
+  const { frames } = parseRaspberryBonds(
+    '((0 4), (1, 0), 1) ((0 5), (1, 1), 1) ((0 6), (1, 2), 1) ((0 7), (1, 3), 0.888889) ');
+  // Four teeth between the same two particles: bonds are kept per particle
+  // pair, so one bond, through the first pair of patches named.
+  expect(Array.from(frames[0].a)).toEqual([0]);
+  expect(Array.from(frames[0].b)).toEqual([1]);
+  expect(Array.from(frames[0].patchA)).toEqual([4]);
+  expect(Array.from(frames[0].patchB)).toEqual([0]);
+});
+
 test('clusters are computed here, because the file states no grouping', () => {
   const { frames } = parseRaspberryBonds('((0 0), (1, 0)) ((1 1), (2, 0)) ((7 0), (8, 0))');
   expect(frames[0].clusters).toEqual([[0, 1, 2], [7, 8]]);
