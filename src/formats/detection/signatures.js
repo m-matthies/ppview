@@ -396,6 +396,18 @@ export function isClusterFile(lines, filename) {
 }
 
 /**
+ * An oxView file: JSON whose top level holds a `systems` list.
+ *
+ * oxView writes `date` and `box` first, so `systems` is inside the head of any
+ * real file. The extension alone is enough too — nothing else uses it.
+ */
+export function isOxViewFile(lines, filename = '') {
+  if (/\.oxview$/i.test(filename)) return true;
+  const head = lines.join('\n');
+  return /^\s*\{/.test(head) && /"systems"\s*:\s*\[/.test(head) && /"strands"\s*:\s*\[/.test(head);
+}
+
+/**
  * Output from one of the patchy-particle cluster/bond observables.
  *
  * These arrive beside a simulation as `.txt` or `.dat`, so they have to be told

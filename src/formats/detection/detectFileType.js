@@ -15,6 +15,7 @@ import {
   isMrdnaModel,
   mrdnaFramesRole,
   isMrdnaEnergy,
+  isOxViewFile,
 } from './signatures';
 
 export async function detectFileType(file) {
@@ -43,6 +44,11 @@ export async function detectFileType(file) {
     // PatchyBonds header has.
     if (isMrdnaEnergy(lines)) {
       return 'mrdna-energy';
+    }
+
+    // oxView's JSON before the clusters file, the other JSON signature.
+    if (isOxViewFile(lines, file.name)) {
+      return 'oxview';
     }
 
     // Clusters first: it is JSON, so none of the plain-text signatures below

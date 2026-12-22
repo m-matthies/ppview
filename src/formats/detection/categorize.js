@@ -19,6 +19,7 @@ export function categorizeFiles(filesWithTypes) {
     mrdnaTrajectories: [],
     mrdnaFinals: [],
     mrdnaEnergies: [],
+    oxviewFiles: [],
     unknown: []
   };
 
@@ -73,6 +74,9 @@ export function categorizeFiles(filesWithTypes) {
         break;
       case 'mrdna-energy':
         categorized.mrdnaEnergies.push(file);
+        break;
+      case 'oxview':
+        categorized.oxviewFiles.push(file);
         break;
       case 'input':
         categorized.inputFile = file;

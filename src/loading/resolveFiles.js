@@ -30,6 +30,7 @@ export function classifyDrop(categorized, { sceneIsLoaded }) {
     || categorized.mglFile || categorized.mglTrajectory
     || categorized.mrdnaModels?.length || categorized.mrdnaTrajectories?.length
     || categorized.mrdnaFinals?.length
+    || categorized.oxviewFiles?.length
   );
   const bringsOverlays = !!(
     categorized.clusterFiles?.length || categorized.observableFiles?.length

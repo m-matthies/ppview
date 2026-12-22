@@ -6,6 +6,7 @@ import { buildTrajIndex } from '../utils/trajectoryLoader';
 import { readMGL, readMGLTrajectory, convertMGLToPPViewFormat } from '../utils/mglParser';
 import { pickTopologyFile, pickTrajectoryFile } from './resolveFiles';
 import { loadMrdna } from './loadMrdna';
+import { loadOxView } from './loadOxView';
 import { step, checkpoint, LoadError } from './staleness';
 
 /**
@@ -137,7 +138,9 @@ async function loadTrajectory(categorized, files, signal, scene, exclude, status
 /**
  * @param scene  store writers: setTopData, setPositions, setCurrentBoxSize,
  *               setCurrentTime, setCurrentEnergy, setConfigIndex,
- *               setTotalConfigs, setTrajFile, setFormatParticleRadius
+ *               setTotalConfigs, setTrajFile, setFormatParticleRadius, and
+ *               optionally addOverlay / setActiveOverlay (oxView colours and
+ *               selections)
  * @param status  called with a short line saying what is happening now, so a
  *                slow load does not look like a hang. Defaults to a no-op.
  * @throws {LoadError} with a message meant for the person
@@ -152,6 +155,12 @@ export async function loadSimulation({ files, categorized, signal, scene, status
   if (categorized.mrdnaModels?.length || categorized.mrdnaTrajectories?.length
       || categorized.mrdnaFinals?.length) {
     await loadMrdna(categorized, signal, scene, status);
+    return;
+  }
+
+  // oxView files carry topology and configuration in one JSON document.
+  if (categorized.oxviewFiles?.length) {
+    await loadOxView(categorized, signal, scene, status);
     return;
   }
 

@@ -71,6 +71,7 @@ src/
 | SRS Springs topology | `.psp` | 4-integer header + `iS` keyword in file |
 | MGL (self-contained) | `.mgl` | `@` separator, **no** `.Box:` header |
 | mrdna bead model | `.model` + `.traj`/`.final` (+ `.energy`) | `.model` by magic number `0x4D52444E4131`; `.traj`/`.final` by name **and** a binary head; `.energy` by its `# step E_total` header |
+| oxView | `.oxview` (one or several) | by name, or JSON with `systems` + `strands` in its head |
 | Trajectory | `.dat`, `.traj`, `.conf` | content keywords; a binary `.traj` is mrdna's |
 | MGL Trajectory | `.mgl` with `.Box:` | **any** `.Box:` header, even one |
 | Clusters | `.json` | `clusters` array, or entries with `particles`/`indices`/`ids` |
@@ -184,6 +185,25 @@ fixtures came from the earlier Rust engine, which wrote the same format. Lengths
   bead and bond is, which `mrdna.test.js` checks against. Give an `OUTDIR` to try
   it without replacing the committed fixtures (regenerating changes the `mrdna`
   visual baseline).
+
+### oxView files (`.oxview`)
+oxdna-viewer's own JSON: topology and configuration in one document. Loaded by
+its own branch (`loading/loadOxView.js`), like MGL and mrdna, as a single frame;
+several files dropped together become one scene, as in oxView.
+
+- Monomer ids are global and non-contiguous; they are remapped to 0..N-1 in
+  file order and `n3`/`n5`/`bp`/selections go through that map.
+- `p` is the centre of mass, so `OxDNANucleotides` draws it unchanged. Amino
+  acids' `a1`/`a3` are meaningless and dropped; the renderer draws any monomer
+  without orientation as one bead (backbone bond kept, nucleoside skipped).
+- **Centred, never wrapped, not periodic.** The box is made around the
+  structure (as mrdna); the file's own is kept as `topData.fileBox`. oxView
+  writes 1000 for unsimulated designs, which framed them as a speck.
+- `color` is only written for custom colours; they become a `kind: 'colors'`
+  overlay and the active view. Named `selections` become a cluster overlay that
+  does not take the view.
+- The pre-`p` format (rendering buffers under `conf`) is refused with a
+  re-save hint.
 
 ### Flavio Companion File Lookup (`parseFlavioTopology`)
 `parseFlavioTopology(content, fileMap, options)` resolves the particles and patches files with a multi-step fallback:

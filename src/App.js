@@ -94,6 +94,8 @@ function App() {
     setTopData, setPositions, setCurrentBoxSize, setCurrentTime, setCurrentEnergy,
     setConfigIndex, setConfigTimes, setTotalConfigs, setTrajFile, setFormatParticleRadius,
     setObservableConfig, setLoadedConfigIndex,
+    addOverlay: (overlay) => useOverlayStore.getState().addOverlay(overlay),
+    setActiveOverlay: (id) => useOverlayStore.getState().setActiveOverlay(id),
   }), [setTopData, setPositions, setCurrentBoxSize, setCurrentTime, setCurrentEnergy,
        setConfigIndex, setConfigTimes, setTotalConfigs, setTrajFile, setFormatParticleRadius,
        setObservableConfig, setLoadedConfigIndex]);

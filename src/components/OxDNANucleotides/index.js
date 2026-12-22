@@ -155,8 +155,15 @@ function OxDNANucleotides() {
     const a2 = new THREE.Vector3();
     for (let i = 0; i < count; i++) {
       const pos = positions[i];
-      if (!pos?.a1 || !pos?.a3) continue;
+      if (!pos) continue;
       centreOnBox(p, pos, boxSize);
+      // No orientation — an amino acid in an oxView file — is one bead at the
+      // monomer's own position. It still takes the backbone bond to its 3'
+      // neighbour; the nucleoside and its connector need a1 and are skipped.
+      if (!pos.a1 || !pos.a3) {
+        out[i] = p.clone();
+        continue;
+      }
       a1.set(pos.a1.x, pos.a1.y, pos.a1.z);
       a3.set(pos.a3.x, pos.a3.y, pos.a3.z);
       // a2 = (a3 × a1).normalize()

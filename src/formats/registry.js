@@ -24,6 +24,19 @@ import { parseLorenzoTopology } from './parsers/lorenzo';
  */
 export const FORMATS = [
   {
+    id: 'oxview',
+    label: 'oxView',
+    // Loaded by its own branch (loading/loadOxView.js): topology and
+    // configuration arrive together as one JSON document, not as a .top.
+    // Listed before oxdna_nucleotide, which would otherwise claim it by its
+    // nucleotides and call it periodic.
+    parse: () => { throw new Error('oxView files are loaded by loadOxView'); },
+    matches: (topData) => topData?.format === 'oxview',
+    renderer: OxDNANucleotides,
+    // The box is made around the structure, and positions are never wrapped.
+    periodic: false,
+  },
+  {
     id: 'oxdna_nucleotide',
     label: 'oxDNA nucleotide',
     parse: (content) => parseOxDNANucleotideTopology(content),
