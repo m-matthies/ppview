@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/ppview/static/css/main.aa241b5b.css",
+    "main.js": "/ppview/static/js/main.a10b4ec6.js",
+    "index.html": "/ppview/index.html",
+    "main.aa241b5b.css.map": "/ppview/static/css/main.aa241b5b.css.map",
+    "main.a10b4ec6.js.map": "/ppview/static/js/main.a10b4ec6.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.aa241b5b.css",
+    "static/js/main.a10b4ec6.js"
+  ]
+}
