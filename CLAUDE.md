@@ -440,8 +440,18 @@ re-declare `rgba(20,20,20,0.85)` and friends. Key conventions:
 Three rows: transport + readout, the scrubber, then display options. Toggles are grouped by
 what they affect (Scene · Legends · Tools), separated by hairlines rather than by spacing.
 
-The camera does **not** coast: `OrbitControls` has `enableDamping={false}`.
-Damping keeps applying the last rotation for a few frames after release, so the
+The camera is a **trackball**, as in oxView (`TrackballControls`, oxView's speeds:
+rotate 1.5, zoom 2, pan 1.5). An orbit camera pins a fixed up axis, so a structure
+cannot be turned freely through the poles. Two things the switch needs:
+
+- **A drag must request frames.** Trackball moves the camera only in `update()`,
+  run per frame; its pointer handlers only record the pointer. Under
+  `frameloop="demand"` nothing else asks for a frame, so `SceneContent` invalidates
+  on every pointer move between the controls' `start` and `end` events.
+- **`keys={[]}`.** Trackball's A/S/D drag modifiers collide with the Q/A W/S E/D
+  particle-shift shortcuts.
+
+The camera does **not** coast: `staticMoving` is on. Damping keeps applying the last rotation for a few frames after release, so the
 view overshoots where it was let go — in a viewer whose job is reading positions
 off a structure, lining up a projection becomes a series of corrections rather
 than one movement. Under `frameloop="demand"` each coasting frame is also a full
@@ -738,7 +748,7 @@ something different in another trajectory.
 ### SceneContent render isolation (`ParticleScene.js`)
 `SceneContent` is wrapped in `React.memo`. `ParticleScene` does **not** subscribe to `positions` — only to `currentBoxSize` and `topData`. Particle/nucleotide components subscribe to `positions` directly from the Zustand store.
 
-This means a trajectory frame update only re-renders `Particles.js` (or `OxDNANucleotides.js`) and their children — **not** the lights, OrbitControls, simulation box, backdrop planes, or SSAO. Before this pattern, every frame change caused the entire Canvas subtree to reconcile.
+This means a trajectory frame update only re-renders `Particles.js` (or `OxDNANucleotides.js`) and their children — **not** the lights, camera controls, simulation box, backdrop planes, or SSAO. Before this pattern, every frame change caused the entire Canvas subtree to reconcile.
 
 ### Stable `currentBoxSize` identity (`particleStore.js`)
 `setCurrentBoxSize` is a no-op when the new values are identical to the current ones (numeric comparison, not reference). `parseConfiguration` creates a new array on every frame; without this guard, `currentBoxSize` would be a new reference every frame, causing `ParticleScene` (and `SceneContent` via props) to re-render even for constant-box trajectories.

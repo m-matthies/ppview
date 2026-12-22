@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useMemo, useCallback } from "react";
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei/core/OrbitControls";
+import { TrackballControls } from "@react-three/drei/core/TrackballControls";
 import { Stats } from "@react-three/drei/core/Stats";
 import Springs from "../Springs";
 import Bonds from "../Bonds";
@@ -153,6 +153,33 @@ const SceneContent = React.memo(function SceneContent({
 }) {
   const controlsRef = useRef();
   const { scene, camera, invalidate, gl } = useThree();
+
+  // Trackball moves the camera only inside `update()`, which runs on a frame;
+  // its pointer handlers just record where the pointer went. Under
+  // `frameloop="demand"` nothing else asks for a frame mid-drag, so the camera
+  // would only move when something unrelated redrew. Each pointer move while a
+  // gesture is live requests one; the frame then applies it and, having moved
+  // the camera, the controls' own change event requests the next. A wheel
+  // tick is a start and an end at once, which the end's request covers.
+  const draggingRef = useRef(false);
+  const onControlsStart = useCallback(() => {
+    draggingRef.current = true;
+    invalidate();
+  }, [invalidate]);
+  const onControlsEnd = useCallback(() => {
+    draggingRef.current = false;
+    invalidate();
+  }, [invalidate]);
+  useEffect(() => {
+    const move = () => { if (draggingRef.current) invalidate(); };
+    const doc = gl.domElement.ownerDocument;
+    doc.addEventListener('pointermove', move);
+    gl.domElement.addEventListener('touchmove', move, { passive: true });
+    return () => {
+      doc.removeEventListener('pointermove', move);
+      gl.domElement.removeEventListener('touchmove', move);
+    };
+  }, [gl, invalidate]);
   const ssaoEnabled = lightingSettings.ssaoEnabled;
   const setSelectedParticles = useUIStore(state => state.setSelectedParticles);
   // Which renderer draws this topology is the format registry's decision.
@@ -306,20 +333,28 @@ const SceneContent = React.memo(function SceneContent({
   return (
     <>
       {/*
-        No damping: the camera stops when the pointer does.
+        Trackball, as in oxView: rotation is not tied to a fixed "up", so a
+        structure can be turned to any orientation — an orbit camera pins the
+        poles and cannot look straight down an axis and keep turning. Speeds are
+        oxView's.
 
-        Damping keeps applying the last rotation for a few frames after release,
-        so the view coasts past where it was let go. In a viewer whose job is
-        reading positions off a structure, that overshoot means lining a
-        projection up is a series of corrections rather than one movement — and
-        under `frameloop="demand"` each coasting frame is a redraw of the whole
-        scene, which at a million particles is a real cost for an effect that is
-        only decoration.
+        `staticMoving`: the camera stops when the pointer does. Without it the
+        last rotation keeps applying for several frames after release, so the
+        view coasts past where it was let go, and under `frameloop="demand"`
+        each coasting frame is a redraw of the whole scene.
+
+        `keys` emptied: trackball's A/S/D drag modifiers would collide with the
+        Q/A W/S E/D particle-shift shortcuts.
       */}
-      <OrbitControls
+      <TrackballControls
         ref={controlsRef}
-        onChange={() => invalidate()} // Trigger re-render on camera changes
-        enableDamping={false}
+        rotateSpeed={1.5}
+        zoomSpeed={2}
+        panSpeed={1.5}
+        staticMoving
+        keys={[]}
+        onStart={onControlsStart}
+        onEnd={onControlsEnd}
       />
 
       <SceneLighting s={lightingSettings} />
