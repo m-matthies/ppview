@@ -440,15 +440,22 @@ re-declare `rgba(20,20,20,0.85)` and friends. Key conventions:
 Three rows: transport + readout, the scrubber, then display options. Toggles are grouped by
 what they affect (Scene · Legends · Tools), separated by hairlines rather than by spacing.
 
-The camera is a **trackball**, as in oxView (`TrackballControls`, oxView's speeds:
-rotate 1.5, zoom 2, pan 1.5). An orbit camera pins a fixed up axis, so a structure
-cannot be turned freely through the poles. Two things the switch needs:
+The camera is a **trackball**, as in oxView (`ParticleScene/TrackballCamera.js`,
+three's `TrackballControls`). An orbit camera pins a fixed up axis, so a structure
+cannot be turned freely through the poles.
 
-- **A drag must request frames.** Trackball moves the camera only in `update()`,
-  run per frame; its pointer handlers only record the pointer. Under
-  `frameloop="demand"` nothing else asks for a frame, so `SceneContent` invalidates
-  on every pointer move between the controls' `start` and `end` events.
-- **`keys={[]}`.** Trackball's A/S/D drag modifiers collide with the Q/A W/S E/D
+- **Rotation gain is the old orbit's, not oxView's.** oxView's `rotateSpeed` 1.5
+  turns the structure 3.4x less per pixel than the orbit controls did, and the
+  camera trailing the hand read as lag. `rotateSpeedFor(w, h) = π·w/h` (`trackballGain.js`) matches
+  orbit at any aspect. Pan and zoom keep oxView's speeds, which already matched.
+- **One frame per input.** Trackball moves the camera only in `update()`, run
+  per frame, so input has to request frames. drei's wrapper also invalidated on
+  every `change` — fired from inside the frame already showing the move — and in
+  r3f v8 each `invalidate()` *adds* a frame. A wheel tick cost two renders.
+  `TrackballCamera` requests one per pointer move or wheel tick, skipped while
+  one is pending, and ignores `change`. `AdaptiveSSAO` no longer invalidates
+  either: it runs before the composer draws, so its frame already has the value.
+- **`keys = []`.** Trackball's A/S/D drag modifiers collide with the Q/A W/S E/D
   particle-shift shortcuts.
 
 The camera does **not** coast: `staticMoving` is on. Damping keeps applying the last rotation for a few frames after release, so the
